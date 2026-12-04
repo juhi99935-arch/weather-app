@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atmos — Live Weather Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Smoky Haze Background — India / Hero Box Only */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(
+        135deg,
+        rgba(13, 17, 23, 0.9) 0%,
+        rgba(30, 37, 48, 0.84) 48%,
+        rgba(18, 23, 31, 0.92) 100%
+      );
+    }
+
+    .hero-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-card::before,
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      inset: -25%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-card::before {
+      background:
+        radial-gradient(ellipse 52% 38% at 18% 28%, rgba(226, 232, 240, 0.34), transparent 68%),
+        radial-gradient(ellipse 46% 34% at 78% 24%, rgba(148, 163, 184, 0.3), transparent 70%),
+        radial-gradient(ellipse 58% 40% at 52% 78%, rgba(203, 213, 225, 0.26), transparent 72%);
+      filter: blur(26px);
+      animation: heroSmokeDriftA 14s ease-in-out infinite alternate;
+    }
+
+    .hero-card::after {
+      background-image:
+        radial-gradient(ellipse 44% 30% at 34% 62%, rgba(241, 245, 249, 0.24), transparent 66%),
+        radial-gradient(ellipse 50% 36% at 84% 70%, rgba(148, 163, 184, 0.28), transparent 70%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='cardSmoke'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.022' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23cardSmoke)' opacity='0.35'/%3E%3C/svg%3E");
+      background-size: 100% 100%, 100% 100%, 340px 340px;
+      filter: blur(18px);
+      mix-blend-mode: screen;
+      opacity: 0.9;
+      animation: heroSmokeDriftB 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes heroSmokeDriftA {
+      0% {
+        transform: translate(-4%, -2%) scale(1) rotate(0deg);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate(5%, 4%) scale(1.08) rotate(3deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes heroSmokeDriftB {
+      0% {
+        transform: translate(4%, -3%) scale(1.04) rotate(0deg);
+        opacity: 0.78;
+      }
+      100% {
+        transform: translate(-5%, 3%) scale(1) rotate(-3deg);
+        opacity: 0.95;
+      }
+    }
+  </style>
+</head>
+<body class="theme-day-clear">
+  <!-- Ambient Background Layers -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="noise-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header / Controls -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" />
+            <path d="m13 12-3 5h4l-3 5" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Atmos</span>
+          <span class="brand-tag">Live Weather</span>
+        </div>
+      </div>
+
+      <form class="search-form" id="searchForm" role="search">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="text"
+            id="cityInput"
+            placeholder="Search city, region, or postal code..."
+            autocomplete="off"
+            aria-label="City name"
+          />
+          <button type="button" class="clear-btn" id="clearBtn" aria-label="Clear search" hidden>
+            &times;
+          </button>
+        </div>
+        <button type="submit" class="search-submit">Search</button>
+      </form>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="geoBtn" title="Use my current location" aria-label="Use my current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+            <circle cx="12" cy="12" r="6" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+          </svg>
+          <span class="btn-label">Locate</span>
+        </button>
+
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button type="button" class="unit-btn active" data-unit="C" id="unitC">°C</button>
+          <button type="button" class="unit-btn" data-unit="F" id="unitF">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick City Pills -->
+    <nav class="quick-cities" aria-label="Quick select cities">
+      <span class="quick-label">Popular:</span>
+      <div class="city-pills" id="cityPills">
+        <button type="button" class="city-pill active" data-city="Ranchi">Ranchi</button>
+        <button type="button" class="city-pill" data-city="New Delhi">New Delhi</button>
+        <button type="button" class="city-pill" data-city="Tokyo">Tokyo</button>
+        <button type="button" class="city-pill" data-city="New York">New York</button>
+        <button type="button" class="city-pill" data-city="Paris">Paris</button>
+        <button type="button" class="city-pill" data-city="Dubai">Dubai</button>
+      </div>
+    </nav>
+
+    <!-- Status / Error Banner -->
+    <div class="status-banner" id="errorBanner" role="alert" hidden>
+      <div class="status-content">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4m0 4h.01" />
+        </svg>
+        <span id="errorMessage">Unable to fetch weather data.</span>
+      </div>
+      <button type="button" class="retry-btn" id="retryBtn">Retry</button>
+    </div>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard" id="dashboard">
+      <!-- Hero Current Weather Card -->
+      <section class="hero-card glass-card" aria-label="Current weather overview">
+        <div class="hero-top">
+          <div class="location-block">
+            <div class="location-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                <circle cx="12" cy="11" r="2" />
+              </svg>
+              <span id="countryText">India</span>
+            </div>
+            <h1 class="city-title" id="cityName">Ranchi</h1>
+            <p class="region-subtitle" id="regionText">City of Jharkhand, Greater India</p>
+          </div>
+
+          <div class="time-pill-wrap">
+            <span class="day-night-pill" id="dayNightBadge">Daytime</span>
+            <p class="local-time" id="localTime">--</p>
+          </div>
+        </div>
+
+        <div class="hero-main">
+          <div class="temp-cluster">
+            <div class="weather-icon-box">
+              <img id="conditionIcon" src="" alt="Weather condition icon" width="96" height="96" />
+            </div>
+            <div class="temp-readout">
+              <div class="temp-value-row">
+                <span class="temp-value" id="tempValue">--</span>
+                <span class="temp-unit" id="tempUnit">°C</span>
+              </div>
+              <p class="condition-text" id="conditionText">Loading...</p>
+            </div>
+          </div>
+
+          <div class="hero-highlights">
+            <div class="highlight-item">
+              <span class="highlight-label">Feels Like</span>
+              <span class="highlight-val" id="feelsLike">--°C</span>
+            </div>
+            <div class="highlight-divider"></div>
+            <div class="highlight-item">
+              <span class="highlight-label">Humidity</span>
+              <span class="highlight-val" id="heroHumidity">--%</span>
+            </div>
+            <div class="highlight-divider"></div>
+            <div class="highlight-item">
+              <span class="highlight-label">Wind</span>
+              <span class="highlight-val" id="heroWind">-- km/h</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-footer">
+          <span class="updated-at" id="lastUpdated">Last updated: --</span>
+          <button type="button" class="refresh-btn" id="refreshBtn" title="Refresh weather data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            Refresh
+          </button>
+        </div>
+      </section>
+
+      <!-- Detailed Metrics Bento Grid -->
+      <section class="metrics-grid" aria-label="Detailed atmospheric metrics">
+        <!-- Wind Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Wind &amp; Gusts</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+                <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value" id="windSpeed">-- km/h</div>
+          <div class="wind-meta">
+            <span class="compass-chip" id="windDir">Dir: --</span>
+            <span class="gust-text" id="windGust">Gusts: --</span>
+          </div>
+        </article>
+
+        <!-- Humidity Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Humidity</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value" id="humidityVal">--%</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="humidityBar" style="width: 0%"></div>
+          </div>
+          <p class="metric-note" id="humidityNote">Calculating comfort level...</p>
+        </article>
+
+        <!-- UV Index Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">UV Index</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="uvVal">--</span>
+            <span class="uv-badge" id="uvLevel">--</span>
+          </div>
+          <div class="uv-scale">
+            <div class="uv-marker" id="uvMarker" style="left: 0%"></div>
+          </div>
+          <p class="metric-note" id="uvNote">Solar radiation index</p>
+        </article>
+
+        <!-- Pressure Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Air Pressure</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 12l4-3" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value" id="pressureVal">-- mb</div>
+          <p class="metric-note" id="pressureIn">-- inHg</p>
+        </article>
+
+        <!-- Visibility Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Visibility</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value" id="visibilityVal">-- km</div>
+          <p class="metric-note" id="visibilityNote">Clear sightline</p>
+        </article>
+
+        <!-- Cloud & Precipitation Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Clouds &amp; Rain</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value" id="cloudVal">--%</div>
+          <p class="metric-note" id="precipVal">Precipitation: -- mm</p>
+        </article>
+
+        <!-- Air Quality Card -->
+        <article class="metric-card glass-card" id="aqiCard">
+          <div class="metric-header">
+            <span class="metric-title">Air Quality (US EPA)</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="aqiVal">--</span>
+            <span class="aqi-badge" id="aqiLabel">--</span>
+          </div>
+          <p class="metric-note" id="pm25Val">PM2.5: -- µg/m³</p>
+        </article>
+
+        <!-- Coordinates & Timezone Card -->
+        <article class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Location Details</span>
+            <span class="metric-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+            </span>
+          </div>
+          <div class="metric-value metric-value-sm" id="coordsVal">--°, --°</div>
+          <p class="metric-note" id="timezoneVal">Timezone: --</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Powered by WeatherAPI.com</span>
+      <span>•</span>
+      <span id="recentSearchesWrap">Recent: <span id="recentSearches">Ranchi</span></span>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
